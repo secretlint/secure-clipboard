@@ -8,15 +8,39 @@ CONTENTS="${APP_DIR}/Contents"
 MACOS="${CONTENTS}/MacOS"
 RESOURCES="${CONTENTS}/Resources"
 
-echo "Building ${APP_NAME}..."
-swift build --disable-sandbox -c release
+# Build each architecture separately and merge the executables with lipo.
+# Products are copied out after each build because the build directory may be
+# shared between architectures depending on the build system.
+ARCHS=(arm64 x86_64)
+PRODUCTS_DIR=".build/universal"
+RESOURCE_BUNDLE="${PRODUCTS_DIR}/${APP_NAME}_${APP_NAME}.bundle"
+
+rm -rf "${PRODUCTS_DIR}"
+for arch in "${ARCHS[@]}"; do
+    echo "Building ${APP_NAME} (${arch})..."
+    swift build --disable-sandbox -c release --arch "${arch}"
+    bin_path="$(swift build --disable-sandbox -c release --arch "${arch}" --show-bin-path)"
+    mkdir -p "${PRODUCTS_DIR}/${arch}"
+    cp "${bin_path}/${APP_NAME}" "${bin_path}/SecureClipboardCLI" "${PRODUCTS_DIR}/${arch}/"
+    # Resources do not depend on the architecture, so one copy is enough
+    rm -rf "${RESOURCE_BUNDLE}"
+    cp -R "${bin_path}/${APP_NAME}_${APP_NAME}.bundle" "${PRODUCTS_DIR}/"
+done
+
+create_universal_binary() {
+    local name="$1"
+    lipo -create \
+        "${PRODUCTS_DIR}/arm64/${name}" \
+        "${PRODUCTS_DIR}/x86_64/${name}" \
+        -output "${MACOS}/${name}"
+}
 
 echo "Creating ${APP_NAME}.app bundle..."
 rm -rf "${APP_DIR}"
 mkdir -p "${MACOS}" "${RESOURCES}"
 
-# Copy binary
-cp ".build/release/${APP_NAME}" "${MACOS}/${APP_NAME}"
+# Create universal binary
+create_universal_binary "${APP_NAME}"
 
 # Xcode 27 (Swift Build) emits a macOS-style resource bundle:
 #   <bundle>/Contents/Info.plist
@@ -36,14 +60,14 @@ flatten_resource_bundle() {
 
 # Copy SPM resource bundle where Bundle.module expects it.
 # Xcode 27 (Swift Build) checks Bundle.main.resourceURL first: Contents/Resources/.
-cp -R ".build/release/${APP_NAME}_${APP_NAME}.bundle" "${RESOURCES}/"
+cp -R "${RESOURCE_BUNDLE}" "${RESOURCES}/"
 flatten_resource_bundle "${RESOURCES}/${APP_NAME}_${APP_NAME}.bundle"
 # Older SwiftPM accessors (Xcode <= 16.x, used by the release CI) check the .app root only.
-cp -R ".build/release/${APP_NAME}_${APP_NAME}.bundle" "${APP_DIR}/"
+cp -R "${RESOURCE_BUNDLE}" "${APP_DIR}/"
 flatten_resource_bundle "${APP_DIR}/${APP_NAME}_${APP_NAME}.bundle"
 
-# Copy CLI binary and create symlinks for secure-pbpaste/secure-pbcopy
-cp ".build/release/SecureClipboardCLI" "${MACOS}/SecureClipboardCLI"
+# Create universal CLI binary and symlinks for secure-pbpaste/secure-pbcopy
+create_universal_binary "SecureClipboardCLI"
 ln -sf SecureClipboardCLI "${MACOS}/secure-pbpaste"
 ln -sf SecureClipboardCLI "${MACOS}/secure-pbcopy"
 
