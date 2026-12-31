@@ -11,7 +11,7 @@ When you intentionally need the raw value, select "Copy Original Text" from the 
 ## Requirements
 
 - macOS 14 (Sonoma) or later
-- Apple Silicon or Intel Mac
+- Apple Silicon or Intel Mac (the app is a universal binary)
 
 ## Install
 
@@ -175,7 +175,7 @@ echo "text" | secure-pbcopy # copies text to clipboard with secrets masked
 ## Development
 
 ```bash
-# Download secretlint binary
+# Download secretlint binary (universal: arm64 + x64)
 bash scripts/download-secretlint.sh 11.7.1
 
 # Build
@@ -184,7 +184,7 @@ swift build --disable-sandbox
 # Test
 swift test --disable-sandbox
 
-# Build .app bundle
+# Build .app bundle (universal: arm64 + x86_64)
 bash scripts/build-app.sh
 ```
 

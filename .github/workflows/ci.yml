@@ -6,9 +6,18 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple Silicon and Intel
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -19,3 +28,7 @@ jobs:
         run: swift build --disable-sandbox
       - name: Test
         run: swift test --disable-sandbox
+      - name: Build .app bundle
+        run: bash scripts/build-app.sh
+      - name: Verify .app bundle
+        run: bash scripts/verify-app.sh

@@ -33,6 +33,7 @@
 ## Key Design Decisions
 
 - SPM `.copy("Resources")` is used (not `.process()`) — `.process()` changes bundle structure and breaks `Bundle.module` path resolution
+- `.app` is a universal binary (arm64 + x86_64): `scripts/build-app.sh` builds each architecture and merges them with `lipo`, and `scripts/download-secretlint.sh` merges the per-architecture secretlint releases the same way
 - `.app` bundle must have resource bundle at both `AppName.app/` root AND `Contents/MacOS/` for `Bundle.module` to find it
 - `NSUserNotification` is used instead of `UNUserNotificationCenter` — UNUserNotificationCenter crashes without Bundle Identifier in SPM builds
 - Clipboard self-write detection uses `changeCount` tracking to avoid re-scanning own writes
