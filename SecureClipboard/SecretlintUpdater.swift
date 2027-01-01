@@ -48,17 +48,11 @@ actor SecretlintUpdater {
         let version = tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName
 
         let arch = ProcessInfo.processInfo.machineArchitecture
-        let platform: String
-        switch arch {
-        case "arm64":
-            platform = "darwin-arm64"
-        case "x86_64":
-            platform = "darwin-x64"
-        default:
+        guard arch == "arm64" else {
             throw UpdateError.unsupportedArchitecture(arch)
         }
 
-        let binaryName = "secretlint-\(version)-\(platform)"
+        let binaryName = "secretlint-\(version)-darwin-arm64"
         let downloadURL = "https://github.com/secretlint/secretlint/releases/download/v\(version)/\(binaryName)"
         let checksumURL = "https://github.com/secretlint/secretlint/releases/download/v\(version)/secretlint-\(version)-sha256sum.txt"
 
