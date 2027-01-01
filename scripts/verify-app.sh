@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify that the built .app is universal and works on the current architecture.
+# Verify that the built .app is built for Apple Silicon only and works.
 # Overwrites the clipboard.
 set -euo pipefail
 
@@ -12,14 +12,15 @@ for binary in \
     "${MACOS}/SecureClipboardCLI" \
     "${APP_DIR}/Contents/Resources/${BUNDLE}/Resources/secretlint" \
     "${APP_DIR}/${BUNDLE}/Resources/secretlint"; do
-    lipo "${binary}" -verify_arch arm64 x86_64 || {
-        echo "Not a universal binary: ${binary} ($(lipo -archs "${binary}"))" >&2
+    archs=$(lipo -archs "${binary}")
+    if [ "${archs}" != "arm64" ]; then
+        echo "Not an arm64-only binary: ${binary} (${archs})" >&2
         exit 1
-    }
-    echo "Universal: ${binary}"
+    fi
+    echo "arm64: ${binary}"
 done
 
-echo "secretlint $("${APP_DIR}/${BUNDLE}/Resources/secretlint" --version) runs on $(uname -m)"
+echo "secretlint $("${APP_DIR}/${BUNDLE}/Resources/secretlint" --version) runs"
 
 # Launch the app through the CLI and check that a secret is masked
 secret="xoxb-1234567890123-1234567890123-AbCdEfGhIjKlMnOpQrStUvWx"
@@ -29,4 +30,4 @@ if [[ "${actual}" != "***"* ]]; then
     echo "Secret was not masked by the app" >&2
     exit 1
 fi
-echo "App masks secrets on $(uname -m)"
+echo "App masks secrets"
